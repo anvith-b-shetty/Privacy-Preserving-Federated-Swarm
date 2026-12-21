@@ -1,0 +1,11 @@
+torch
+numpy
+pandas
+scikit-learn
+tenseal
+opacus
+fastapi
+uvicorn
+streamlit
+pytest
+python-dotenv
