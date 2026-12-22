@@ -1,0 +1,39 @@
+
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Tuple
+
+
+class RoundStatus(str, Enum):
+    PENDING = "pending"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
+@dataclass
+class ClientInfo:
+    client_id: str
+    registered_at: datetime = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
+
+
+@dataclass
+class ClientUpdateInfo:
+    client_id: str
+    sample_count: int
+    parameter_keys: Tuple[str, ...]
+    submitted_at: datetime = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
+
+
+@dataclass
+class RoundInfo:
+    round_id: int
+    status: RoundStatus = RoundStatus.PENDING
+    updates: dict[str, ClientUpdateInfo] = field(default_factory=dict)
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
