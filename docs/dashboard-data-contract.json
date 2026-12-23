@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.federated-swarm/schemas/dashboard-data-contract.json",
+  "title": "Federated Swarm Dashboard Telemetry Data Contract",
+  "description": "Shared metadata-only telemetry contract consumed by the monitoring dashboard and emitted by clients, server, privacy, and security modules. Raw client data, raw gradients, and secret keys are strictly excluded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at",
+    "training_rounds",
+    "clients",
+    "security_events",
+    "logs"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 UTC timestamp when this telemetry snapshot was generated."
+    },
+    "run_id": {
+      "type": "string",
+      "description": "Identifier for the federated training run or experiment."
+    },
+    "training_rounds": {
+      "type": "array",
+      "description": "Per-round aggregate training, communication, and privacy metrics.",
+      "items": {
+        "$ref": "#/$defs/training_round"
+      }
+    },
+    "clients": {
+      "type": "array",
+      "description": "Latest health, participation, and non-IID metadata per simulated edge node.",
+      "items": {
+        "$ref": "#/$defs/client_status"
+      }
+    },
+    "security_events": {
+      "type": "array",
+      "description": "Anomaly detection and Byzantine fault tolerance events.",
+      "items": {
+        "$ref": "#/$defs/security_event"
+      }
+    },
+    "logs": {
+      "type": "array",
+      "description": "Structured operational logs across system modules.",
+      "items": {
+        "$ref": "#/$defs/log_entry"
+      }
+    }
+  },
+  "$defs": {
+    "training_round": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "round",
+        "timestamp",
+        "global_accuracy",
+        "global_loss",
+        "active_clients",
+        "total_clients",
+        "participation_rate"
+      ],
+      "properties": {
+        "round": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "global_accuracy": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "Global model validation accuracy normalized in [0, 1]."
+        },
+        "global_loss": {
+          "type": "number",
+          "minimum": 0.0
+        },
+        "centralized_baseline_accuracy": {
+          "type": ["number", "null"],
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "Optional centralized training benchmark accuracy for Week 4 comparison."
+        },
+        "active_clients": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_clients": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "participation_rate": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 100.0,
+          "description": "Percentage of total clients that contributed in this round."
+        },
+        "round_duration_sec": {
+          "type": "number",
+          "minimum": 0.0
+        },
+        "payload_size_mb": {
+          "type": "number",
+          "minimum": 0.0,
+          "description": "Total network payload exchanged during this round in megabytes."
+        },
+        "compression_ratio": {
+          "type": ["number", "null"],
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "Fraction of gradient parameters retained after sparsification/quantization."
+        },
+        "fhe_enabled": {
+          "type": "boolean"
+        },
+        "fhe_scheme": {
+          "type": ["string", "null"],
+          "examples": ["CKKS", "BFV"]
+        },
+        "encryption_overhead_sec": {
+          "type": ["number", "null"],
+          "minimum": 0.0
+        },
+        "dp_enabled": {
+          "type": "boolean"
+        },
+        "dp_epsilon": {
+          "type": ["number", "null"],
+          "minimum": 0.0
+        },
+        "dp_delta": {
+          "type": ["number", "null"],
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "rejected_clients_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "client_status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "client_id",
+        "status",
+        "last_heartbeat",
+        "sample_count",
+        "rounds_participated",
+        "is_flagged"
+      ],
+      "properties": {
+        "client_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": ["online", "training", "idle", "timeout", "quarantined", "offline"]
+        },
+        "last_heartbeat": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sample_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "class_distribution": {
+          "type": "object",
+          "description": "Aggregate count of samples per class label (metadata only, no raw samples).",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "rounds_participated": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_round_seen": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "avg_training_time_sec": {
+          "type": ["number", "null"],
+          "minimum": 0.0
+        },
+        "anomaly_score": {
+          "type": ["number", "null"],
+          "minimum": 0.0
+        },
+        "is_flagged": {
+          "type": "boolean"
+        }
+      }
+    },
+    "security_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "timestamp",
+        "round",
+        "client_id",
+        "event_type",
+        "severity",
+        "action_taken"
+      ],
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "client_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "event_type": {
+          "type": "string",
+          "enum": [
+            "poisoned_update",
+            "gradient_anomaly",
+            "label_flip_suspected",
+            "stale_update",
+            "invalid_payload",
+            "client_timeout"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical"]
+        },
+        "action_taken": {
+          "type": "string",
+          "enum": ["logged", "flagged", "dropped", "quarantined"]
+        },
+        "anomaly_score": {
+          "type": ["number", "null"],
+          "minimum": 0.0
+        },
+        "details": {
+          "type": "string"
+        }
+      }
+    },
+    "log_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timestamp",
+        "level",
+        "module",
+        "message"
+      ],
+      "properties": {
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "level": {
+          "type": "string",
+          "enum": ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+        },
+        "module": {
+          "type": "string",
+          "enum": ["clients", "server", "privacy", "security", "dashboard", "data", "experiments"]
+        },
+        "round": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "client_id": {
+          "type": ["string", "null"]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
