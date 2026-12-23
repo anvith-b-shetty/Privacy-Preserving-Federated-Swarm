@@ -48,6 +48,21 @@ class FederatedCoordinator:
             for key, tensor in self.global_model.items()
         }
 
+    def get_global_model_package(self) -> Dict:
+        """
+        Prepare the latest global model for distribution
+        to participating edge clients.
+        """
+
+        if self.global_model is None:
+            raise ValueError("Global model is not initialized.")
+
+        return {
+            "round_number": self.current_round,
+            "total_samples": self.total_samples,
+            "model_weights": self.get_global_model(),
+        }
+
     def get_round_info(self) -> Dict[str, int]:
         """
         Return information about the latest federated round.

@@ -106,3 +106,39 @@ def test_get_round_info():
         "current_round": 1,
         "total_samples": 300,
     }
+
+
+def test_get_global_model_package():
+    coordinator = FederatedCoordinator()
+
+    coordinator.run_round([
+        create_update("client_1", 0.8, 100),
+        create_update("client_2", 0.6, 200),
+    ])
+
+    package = coordinator.get_global_model_package()
+
+    assert package["round_number"] == 1
+    assert package["total_samples"] == 300
+
+    assert torch.allclose(
+        package["model_weights"]["weight"],
+        torch.tensor([0.6666667]),
+        atol=1e-6,
+    )
+
+
+def test_global_model_package_returns_independent_copy():
+    coordinator = FederatedCoordinator()
+
+    coordinator.run_round([
+        create_update("client_1", 0.8, 100)
+    ])
+
+    package = coordinator.get_global_model_package()
+
+    package["model_weights"]["weight"][0] = 99.0
+
+    original_model = coordinator.get_global_model()
+
+    assert original_model["weight"].item() == pytest.approx(0.8)
