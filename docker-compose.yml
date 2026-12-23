@@ -1,0 +1,28 @@
+services:
+  federated-server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: federated-server
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./server:/app/server
+      - ./shared:/app/shared
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - federated-network
+
+networks:
+  federated-network:
+    driver: bridge
