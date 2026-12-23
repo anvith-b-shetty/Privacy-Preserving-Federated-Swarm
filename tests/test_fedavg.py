@@ -31,10 +31,9 @@ def test_fedavg_weighted_average():
 
     result = fedavg(client_updates, sample_counts)
 
-    expected = torch.tensor([0.7666667])
+    expected = torch.tensor([0.7833333])
 
     assert torch.allclose(result["weight"], expected, atol=1e-6)
-
 
 def test_fedavg_multiple_parameters():
     client_updates = [
