@@ -1,0 +1,146 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from server.api import app, workflow
+
+
+@pytest.fixture(autouse=True)
+def reset_workflow():
+    workflow.clients.clear()
+    workflow.rounds.clear()
+    workflow.current_round = 0
+    yield
+
+
+@pytest.fixture
+def client():
+    return TestClient(app)
+
+
+def test_root_endpoint(client):
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "running"
+
+
+def test_health_endpoint(client):
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "healthy"
+
+
+def test_register_client(client):
+    response = client.post(
+        "/clients/register",
+        json={"client_id": "client_1"},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["client_id"] == "client_1"
+
+
+def test_duplicate_client_registration(client):
+    payload = {"client_id": "client_1"}
+
+    client.post("/clients/register", json=payload)
+    response = client.post("/clients/register", json=payload)
+
+    assert response.status_code == 409
+
+
+def test_start_round(client):
+    response = client.post("/rounds/start")
+
+    assert response.status_code == 201
+    assert response.json()["round_id"] == 1
+
+
+def test_submit_client_update(client):
+    client.post(
+        "/clients/register",
+        json={"client_id": "client_1"},
+    )
+
+    round_response = client.post("/rounds/start")
+    round_id = round_response.json()["round_id"]
+
+    response = client.post(
+        f"/rounds/{round_id}/updates",
+        json={
+            "client_id": "client_1",
+            "sample_count": 100,
+            "parameter_keys": ["weight", "bias"],
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["sample_count"] == 100
+
+
+def test_unknown_client_update(client):
+    round_response = client.post("/rounds/start")
+    round_id = round_response.json()["round_id"]
+
+    response = client.post(
+        f"/rounds/{round_id}/updates",
+        json={
+            "client_id": "unknown",
+            "sample_count": 100,
+            "parameter_keys": ["weight"],
+        },
+    )
+
+    assert response.status_code == 400
+
+
+def test_invalid_sample_count(client):
+    client.post(
+        "/clients/register",
+        json={"client_id": "client_1"},
+    )
+
+    round_response = client.post("/rounds/start")
+    round_id = round_response.json()["round_id"]
+
+    response = client.post(
+        f"/rounds/{round_id}/updates",
+        json={
+            "client_id": "client_1",
+            "sample_count": 0,
+            "parameter_keys": ["weight"],
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_get_round_summary(client):
+    client.post(
+        "/clients/register",
+        json={"client_id": "client_1"},
+    )
+
+    round_response = client.post("/rounds/start")
+    round_id = round_response.json()["round_id"]
+
+    client.post(
+        f"/rounds/{round_id}/updates",
+        json={
+            "client_id": "client_1",
+            "sample_count": 100,
+            "parameter_keys": ["weight"],
+        },
+    )
+
+    response = client.get(f"/rounds/{round_id}")
+
+    assert response.status_code == 200
+    assert response.json()["sample_count"] == 100
+
+
+def test_unknown_round(client):
+    response = client.get("/rounds/999")
+
+    assert response.status_code == 404
