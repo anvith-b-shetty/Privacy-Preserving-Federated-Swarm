@@ -1,0 +1,195 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-24T13:30:00Z",
+  "run_id": "week1-scaffold-sample",
+  "training_rounds": [
+    {
+      "round": 1,
+      "timestamp": "2026-12-24T13:10:00Z",
+      "global_accuracy": 0.42,
+      "global_loss": 1.84,
+      "centralized_baseline_accuracy": null,
+      "active_clients": 4,
+      "total_clients": 5,
+      "participation_rate": 80.0,
+      "round_duration_sec": 6.4,
+      "payload_size_mb": 2.1,
+      "compression_ratio": null,
+      "fhe_enabled": false,
+      "fhe_scheme": null,
+      "encryption_overhead_sec": null,
+      "dp_enabled": false,
+      "dp_epsilon": null,
+      "dp_delta": null,
+      "rejected_clients_count": 0
+    },
+    {
+      "round": 2,
+      "timestamp": "2026-12-24T13:15:00Z",
+      "global_accuracy": 0.56,
+      "global_loss": 1.38,
+      "centralized_baseline_accuracy": null,
+      "active_clients": 5,
+      "total_clients": 5,
+      "participation_rate": 100.0,
+      "round_duration_sec": 7.1,
+      "payload_size_mb": 2.6,
+      "compression_ratio": null,
+      "fhe_enabled": false,
+      "fhe_scheme": null,
+      "encryption_overhead_sec": null,
+      "dp_enabled": false,
+      "dp_delta": null,
+      "dp_epsilon": null,
+      "rejected_clients_count": 0
+    },
+    {
+      "round": 3,
+      "timestamp": "2026-12-24T13:20:00Z",
+      "global_accuracy": 0.67,
+      "global_loss": 1.02,
+      "centralized_baseline_accuracy": null,
+      "active_clients": 4,
+      "total_clients": 5,
+      "participation_rate": 80.0,
+      "round_duration_sec": 6.8,
+      "payload_size_mb": 2.2,
+      "compression_ratio": null,
+      "fhe_enabled": false,
+      "fhe_scheme": null,
+      "encryption_overhead_sec": null,
+      "dp_enabled": false,
+      "dp_epsilon": null,
+      "dp_delta": null,
+      "rejected_clients_count": 1
+    }
+  ],
+  "clients": [
+    {
+      "client_id": "client-01",
+      "status": "online",
+      "last_heartbeat": "2026-12-24T13:29:50Z",
+      "sample_count": 120,
+      "class_distribution": { "0": 80, "1": 35, "2": 5 },
+      "rounds_participated": 3,
+      "last_round_seen": 3,
+      "avg_training_time_sec": 1.4,
+      "anomaly_score": 0.08,
+      "is_flagged": false
+    },
+    {
+      "client_id": "client-02",
+      "status": "training",
+      "last_heartbeat": "2026-12-24T13:29:48Z",
+      "sample_count": 95,
+      "class_distribution": { "1": 65, "2": 25, "3": 5 },
+      "rounds_participated": 3,
+      "last_round_seen": 3,
+      "avg_training_time_sec": 1.6,
+      "anomaly_score": 0.11,
+      "is_flagged": false
+    },
+    {
+      "client_id": "client-03",
+      "status": "online",
+      "last_heartbeat": "2026-12-24T13:29:42Z",
+      "sample_count": 150,
+      "class_distribution": { "0": 10, "2": 90, "3": 50 },
+      "rounds_participated": 3,
+      "last_round_seen": 3,
+      "avg_training_time_sec": 1.8,
+      "anomaly_score": 0.14,
+      "is_flagged": false
+    },
+    {
+      "client_id": "client-04",
+      "status": "timeout",
+      "last_heartbeat": "2026-12-24T13:16:00Z",
+      "sample_count": 85,
+      "class_distribution": { "0": 5, "3": 70, "4": 10 },
+      "rounds_participated": 2,
+      "last_round_seen": 2,
+      "avg_training_time_sec": 2.1,
+      "anomaly_score": 0.19,
+      "is_flagged": false
+    },
+    {
+      "client_id": "client-05",
+      "status": "quarantined",
+      "last_heartbeat": "2026-12-24T13:20:05Z",
+      "sample_count": 110,
+      "class_distribution": { "2": 10, "4": 100 },
+      "rounds_participated": 2,
+      "last_round_seen": 3,
+      "avg_training_time_sec": 1.3,
+      "anomaly_score": 0.87,
+      "is_flagged": true
+    }
+  ],
+  "security_events": [
+    {
+      "event_id": "evt-001",
+      "timestamp": "2026-12-24T13:19:58Z",
+      "round": 3,
+      "client_id": "client-05",
+      "event_type": "gradient_anomaly",
+      "severity": "high",
+      "action_taken": "dropped",
+      "anomaly_score": 0.87,
+      "details": "Simulated outlier update excluded from aggregation (scaffold preview)."
+    },
+    {
+      "event_id": "evt-002",
+      "timestamp": "2026-12-24T13:18:10Z",
+      "round": 3,
+      "client_id": "client-04",
+      "event_type": "client_timeout",
+      "severity": "medium",
+      "action_taken": "logged",
+      "anomaly_score": null,
+      "details": "No heartbeat received before round 3 aggregation deadline."
+    }
+  ],
+  "logs": [
+    {
+      "timestamp": "2026-12-24T13:10:00Z",
+      "level": "INFO",
+      "module": "server",
+      "round": 1,
+      "client_id": null,
+      "message": "Round 1 completed via baseline FedAvg with 4/5 clients."
+    },
+    {
+      "timestamp": "2026-12-24T13:15:00Z",
+      "level": "INFO",
+      "module": "server",
+      "round": 2,
+      "client_id": null,
+      "message": "Round 2 completed via baseline FedAvg with 5/5 clients."
+    },
+    {
+      "timestamp": "2026-12-24T13:18:10Z",
+      "level": "WARNING",
+      "module": "clients",
+      "round": 3,
+      "client_id": "client-04",
+      "message": "Heartbeat timeout detected during round 3."
+    },
+    {
+      "timestamp": "2026-12-24T13:19:58Z",
+      "level": "ERROR",
+      "module": "security",
+      "round": 3,
+      "client_id": "client-05",
+      "message": "Anomalous update dropped from round 3 aggregation (score=0.87)."
+    },
+    {
+      "timestamp": "2026-12-24T13:20:00Z",
+      "level": "INFO",
+      "module": "dashboard",
+      "round": 3,
+      "client_id": null,
+      "message": "Scaffold sample snapshot loaded for preview."
+    }
+  ]
+}
