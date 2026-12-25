@@ -1,4 +1,4 @@
-services:
+﻿services:
   federated-server:
     build:
       context: .
@@ -20,6 +20,22 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    networks:
+      - federated-network
+
+  edge-client:
+    build:
+      context: .
+      dockerfile: docker/Client.Dockerfile
+    container_name: federated-edge-client
+    environment:
+      SERVER_URL: http://federated-server:8000
+      CLIENT_ID: edge-client-1
+    depends_on:
+      federated-server:
+        condition: service_healthy
+    profiles:
+      - client
     networks:
       - federated-network
 

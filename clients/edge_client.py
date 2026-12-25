@@ -1,0 +1,133 @@
+﻿import json
+import os
+import urllib.error
+import urllib.request
+
+
+SERVER_URL = os.getenv(
+    "SERVER_URL",
+    "http://localhost:8000",
+).rstrip("/")
+
+CLIENT_ID = os.getenv("CLIENT_ID", "edge-client-1")
+
+
+def send_request(method, endpoint, payload=None):
+    url = f"{SERVER_URL}{endpoint}"
+
+    data = None
+    headers = {}
+
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+
+    request = urllib.request.Request(
+        url,
+        data=data,
+        headers=headers,
+        method=method,
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            result = json.loads(response.read().decode("utf-8"))
+            print(f"[SUCCESS] {method} {endpoint}")
+            print(json.dumps(result, indent=4))
+            return result
+
+    except urllib.error.HTTPError as error:
+        details = error.read().decode("utf-8")
+
+        if error.code == 409:
+            print(f"[INFO] {method} {endpoint}: {details}")
+        else:
+            print(f"[HTTP ERROR] {error.code}: {details}")
+            raise
+
+        return None
+
+    except urllib.error.URLError as error:
+        print(f"[CONNECTION ERROR] {error.reason}")
+        raise
+
+
+def register_client():
+    print(f"\nRegistering edge client: {CLIENT_ID}")
+
+    result = send_request(
+        "POST",
+        "/clients/register",
+        {"client_id": CLIENT_ID},
+    )
+
+    if result is None:
+        print("[INFO] Client may already be registered.")
+
+    return result
+
+
+def start_round():
+    print("\nStarting federated training round...")
+
+    result = send_request(
+        "POST",
+        "/rounds/start",
+    )
+
+    if result is None:
+        raise RuntimeError("Could not start federated round.")
+
+    return result["round_id"]
+
+
+def submit_update(round_id):
+    print("\nSubmitting client update metadata...")
+
+    return send_request(
+        "POST",
+        f"/rounds/{round_id}/updates",
+        {
+            "client_id": CLIENT_ID,
+            "sample_count": 100,
+            "parameter_keys": ["weight", "bias"],
+        },
+    )
+
+
+def get_round_summary(round_id):
+    print("\nRetrieving federated round summary...")
+
+    return send_request(
+        "GET",
+        f"/rounds/{round_id}",
+    )
+
+
+def main():
+    print("========================================")
+    print(" Federated Edge Client")
+    print("========================================")
+
+    print(f"Server: {SERVER_URL}")
+
+    health = send_request("GET", "/health")
+
+    if health is None or health.get("status") != "healthy":
+        raise RuntimeError("Federated server is not healthy.")
+
+    register_client()
+
+    round_id = start_round()
+
+    submit_update(round_id)
+
+    get_round_summary(round_id)
+
+    print("\n========================================")
+    print(" Edge client workflow completed")
+    print("========================================")
+
+
+if __name__ == "__main__":
+    main()

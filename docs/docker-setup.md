@@ -72,3 +72,77 @@ docker compose down
 The Docker environment provides a containerized foundation for the Privacy-Preserving Federated Swarm Intelligence project.
 
 The FastAPI server was successfully built, started, and tested using Docker Compose. The root and health endpoints returned successful responses, and the container health status was verified.
+
+## 13. Edge Client Integration
+
+The project includes a Docker-based edge client that communicates with the federated server through the Docker bridge network.
+
+### Edge Client Components
+
+- `clients/edge_client.py`: Implements client-server HTTP communication.
+- `docker/Client.Dockerfile`: Builds the edge-client container.
+- `docker-compose.yml`: Defines the server and edge-client services.
+
+### Communication Workflow
+
+1. Edge client checks server health.
+2. Edge client registers using its unique client ID.
+3. Client requests a new federated training round.
+4. Client submits update metadata, including sample count and parameter keys.
+5. Client retrieves the round summary from the server.
+
+### Docker Network Configuration
+
+Both services communicate through the `federated-network` bridge network.
+
+The edge client uses:
+
+`http://federated-server:8000`
+
+The server is configured to become healthy before the edge client starts.
+
+### Running the Edge Client
+
+Build the edge-client image:
+
+```powershell
+docker compose build edge-client
+```
+
+Start the server:
+
+```powershell
+docker compose up -d federated-server
+```
+
+Run the edge client:
+
+```powershell
+docker compose --profile client run --rm edge-client
+```
+
+View server logs:
+
+```powershell
+docker compose logs --tail 40 federated-server
+```
+
+### Automated Testing
+
+Edge-client functionality is tested using `tests/test_edge_client.py`.
+
+The tests cover:
+
+- HTTP request handling.
+- Client registration.
+- Federated round creation.
+- Client update metadata submission.
+- Round summary retrieval.
+- Round creation failure handling.
+
+The complete project test suite currently contains 26 passing tests.
+
+### Integration Scope
+
+The current implementation establishes Docker-based client-server communication and submits federated update metadata. Actual model-weight transfer, local model training, encrypted updates and FedAvg aggregation are separate integration tasks.
+
