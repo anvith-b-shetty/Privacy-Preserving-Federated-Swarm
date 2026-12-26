@@ -49,16 +49,20 @@ def main() -> None:
             "Telemetry Source",
             options=["auto", "api", "file", "sample"],
             index=0,
+            key="source_mode",
             help="auto checks FastAPI first, then local telemetry JSON, then simulated sample data.",
         )
         selected_statuses = st.multiselect(
             "Filter Node Status",
             options=list(CLIENT_STATUS_OPTIONS),
             default=[],
+            key="status_filter",
         )
         st.caption(f"API Target: `{DEFAULT_CONFIG.api_base_url}`")
-        st.caption(f"Local File: `{DEFAULT_CONFIG.telemetry_file.name}`")
-        if st.button("Refresh Now"):
+        st.caption(f"Telemetry File: `{DEFAULT_CONFIG.telemetry_file.name}`")
+        st.caption(f"Event Log File: `{DEFAULT_CONFIG.events_log_file.name}`")
+        st.caption(f"Heartbeat Timeout: `{DEFAULT_CONFIG.heartbeat_timeout_sec:.0f}s`")
+        if st.button("Refresh Now", key="refresh_now"):
             st.rerun()
 
     bundle = load_telemetry(config=DEFAULT_CONFIG, prefer_source=source_mode)

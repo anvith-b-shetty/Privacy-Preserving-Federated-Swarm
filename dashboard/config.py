@@ -19,6 +19,10 @@ class DashboardConfig:
     telemetry_file: Path = Path(
         os.getenv("FL_TELEMETRY_FILE", str(PROJECT_ROOT / "logs" / "telemetry.json"))
     )
+    events_log_file: Path = Path(
+        os.getenv("FL_EVENTS_LOG_FILE", str(PROJECT_ROOT / "logs" / "events.jsonl"))
+    )
+    heartbeat_timeout_sec: float = float(os.getenv("FL_HEARTBEAT_TIMEOUT_SEC", "30.0"))
     sample_telemetry_file: Path = PROJECT_ROOT / "dashboard" / "sample_data" / "sample_telemetry.json"
     contract_schema_file: Path = PROJECT_ROOT / "docs" / "dashboard-data-contract.json"
     default_refresh_sec: int = int(os.getenv("FL_DASHBOARD_REFRESH_SEC", "10"))

@@ -18,6 +18,14 @@ def render_clients_table(clients: list[dict[str, Any]], selected_statuses: list[
         st.info("No client status telemetry available yet.")
         return
 
+    timed_out = sum(1 for c in clients if c.get("status") == "timeout")
+    quarantined = sum(1 for c in clients if c.get("status") == "quarantined")
+    if timed_out or quarantined:
+        st.warning(
+            f"Client health alert: {timed_out} timed out, {quarantined} quarantined.",
+            title="Monitoring Alert",
+        )
+
     filtered = [
         c for c in clients if not selected_statuses or c.get("status") in selected_statuses
     ]
@@ -38,7 +46,11 @@ def render_clients_table(clients: list[dict[str, Any]], selected_statuses: list[
     ]
     df = pd.DataFrame(filtered)
     available_cols = [col for col in display_cols if col in df.columns]
-    st.dataframe(df[available_cols], hide_index=True)
+    st.dataframe(
+        df[available_cols],
+        hide_index=True,
+        alt="Edge node health, participation, and anomaly status table",
+    )
 
     st.download_button(
         label="Download Client Status (CSV)",
@@ -56,7 +68,11 @@ def render_security_events_table(events: list[dict[str, Any]]) -> None:
         return
 
     df = pd.DataFrame(events)
-    st.dataframe(df, hide_index=True)
+    st.dataframe(
+        df,
+        hide_index=True,
+        alt="Detected security and client timeout events",
+    )
     st.download_button(
         label="Download Security Events (CSV)",
         data=df.to_csv(index=False),
@@ -68,7 +84,10 @@ def render_security_events_table(events: list[dict[str, Any]]) -> None:
 def render_logs_and_export(logs: list[dict[str, Any]], full_snapshot: dict[str, Any]) -> None:
     """Render filterable structured event logs and export buttons (FR-15, FR-16)."""
     st.subheader("Structured System Logs")
-    st.caption("Live client monitoring and log ingestion connects in the next milestone.")
+    st.caption(
+        "Displays metadata-only structured events from client monitoring, server aggregation, "
+        "privacy, and security modules."
+    )
 
     modules = sorted({str(entry.get("module", "")) for entry in logs if entry.get("module")})
     filter_cols = st.columns(4)
@@ -87,7 +106,11 @@ def render_logs_and_export(logs: list[dict[str, Any]], full_snapshot: dict[str, 
 
     if filtered:
         df = pd.DataFrame(filtered)
-        st.dataframe(df, hide_index=True)
+        st.dataframe(
+            df,
+            hide_index=True,
+            alt="Filtered structured operational log entries",
+        )
         dl_cols = st.columns(2)
         dl_cols[0].download_button(
             label="Export Filtered Logs (CSV)",
