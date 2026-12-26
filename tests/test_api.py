@@ -1,4 +1,4 @@
-import pytest
+﻿import pytest
 from fastapi.testclient import TestClient
 
 from server.api import app, workflow
@@ -144,3 +144,48 @@ def test_unknown_round(client):
     response = client.get("/rounds/999")
 
     assert response.status_code == 404
+
+
+def test_complete_round(client):
+    client.post(
+        "/clients/register",
+        json={"client_id": "client_1"},
+    )
+
+    round_response = client.post("/rounds/start")
+    round_id = round_response.json()["round_id"]
+
+    client.post(
+        f"/rounds/{round_id}/updates",
+        json={
+            "client_id": "client_1",
+            "sample_count": 100,
+            "parameter_keys": ["weight", "bias"],
+        },
+    )
+
+    response = client.post(f"/rounds/{round_id}/complete")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "completed"
+
+    summary = client.get(f"/rounds/{round_id}")
+
+    assert summary.json()["status"] == "completed"
+
+
+def test_complete_empty_round(client):
+    round_response = client.post("/rounds/start")
+    round_id = round_response.json()["round_id"]
+
+    response = client.post(f"/rounds/{round_id}/complete")
+
+    assert response.status_code == 409
+
+
+def test_complete_unknown_round(client):
+    response = client.post("/rounds/999/complete")
+
+    assert response.status_code == 404
+
+

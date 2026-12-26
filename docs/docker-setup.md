@@ -140,9 +140,57 @@ The tests cover:
 - Round summary retrieval.
 - Round creation failure handling.
 
-The complete project test suite currently contains 26 passing tests.
+The complete project test suite contains 29 passing tests, including the round-completion tests documented in Section 14.
 
 ### Integration Scope
 
 The current implementation establishes Docker-based client-server communication and submits federated update metadata. Actual model-weight transfer, local model training, encrypted updates and FedAvg aggregation are separate integration tasks.
+
+
+## 14. Federated Round Completion
+
+The federated server provides the following endpoint:
+
+`POST /rounds/{round_id}/complete`
+
+This endpoint marks a running federated round as completed after at least one client has submitted update metadata.
+
+### Response and Error Handling
+
+- HTTP 200: Round completed successfully.
+- HTTP 404: The specified round does not exist.
+- HTTP 409: The round cannot be completed, such as when it has no submitted updates.
+
+The endpoint uses the existing `WorkflowState.complete_round()` method to update the round status and completion timestamp.
+
+### Multi-Client Integration Validation
+
+The integration workflow was tested using two registered edge clients:
+
+| Client | Sample Count |
+|---|---:|
+| edge-client-1 | 100 |
+| edge-client-2 | 150 |
+| **Total** | **250** |
+
+Both clients successfully submitted update metadata to the same federated round. The server returned a completed status after the completion request.
+
+The final round summary confirmed:
+- Round ID: 1
+- Status: completed
+- Submitted clients: 2
+- Total sample count: 250
+
+### Automated Test Results
+
+The complete test suite was executed using:
+
+`python -m pytest -v`
+
+Result: **29 passed, 1 warning**.
+
+The tests cover API endpoints, edge-client communication, workflow-state management, and round completion.
+
+**Implementation scope:** This integration validates client registration, update metadata exchange, and round lifecycle management. Actual model-weight transfer, FedAvg aggregation, and encrypted model updates remain future implementation tasks.
+
 

@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+﻿from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from server.workflow_state import WorkflowState
@@ -6,14 +6,12 @@ from server.workflow_state import WorkflowState
 
 app = FastAPI(
     title="Privacy-Preserving Federated Swarm Intelligence",
-    version="0.2.0",
+    version="0.3.0",
     description="Communication API for federated edge clients and server.",
 )
 
 workflow = WorkflowState()
 
-
-# Request models
 
 class ClientRegistrationRequest(BaseModel):
     client_id: str = Field(min_length=1, max_length=100)
@@ -25,14 +23,12 @@ class ClientUpdateRequest(BaseModel):
     parameter_keys: list[str] = Field(min_length=1)
 
 
-# API endpoints
-
 @app.get("/")
 def root():
     return {
         "project": "Privacy-Preserving Federated Swarm Intelligence",
         "status": "running",
-        "version": "0.2.0",
+        "version": "0.3.0",
     }
 
 
@@ -92,6 +88,24 @@ def submit_client_update(
 
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
+
+    except RuntimeError as error:
+        raise HTTPException(status_code=409, detail=str(error))
+
+
+@app.post("/rounds/{round_id}/complete")
+def complete_round(round_id: int):
+    try:
+        workflow.complete_round(round_id)
+
+        return {
+            "message": "Federated round completed successfully",
+            "round_id": round_id,
+            "status": "completed",
+        }
+
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error))
 
     except RuntimeError as error:
         raise HTTPException(status_code=409, detail=str(error))
