@@ -1,4 +1,7 @@
-﻿from fastapi import FastAPI, HTTPException
+﻿
+from typing import Any
+
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from server.workflow_state import WorkflowState
@@ -6,7 +9,7 @@ from server.workflow_state import WorkflowState
 
 app = FastAPI(
     title="Privacy-Preserving Federated Swarm Intelligence",
-    version="0.3.0",
+    version="0.4.0",
     description="Communication API for federated edge clients and server.",
 )
 
@@ -23,12 +26,18 @@ class ClientUpdateRequest(BaseModel):
     parameter_keys: list[str] = Field(min_length=1)
 
 
+class ModelUpdateRequest(BaseModel):
+    client_id: str = Field(min_length=1, max_length=100)
+    sample_count: int = Field(gt=0)
+    parameters: dict[str, Any] = Field(min_length=1)
+
+
 @app.get("/")
 def root():
     return {
         "project": "Privacy-Preserving Federated Swarm Intelligence",
         "status": "running",
-        "version": "0.3.0",
+        "version": "0.4.0",
     }
 
 
@@ -84,6 +93,34 @@ def submit_client_update(
             "client_id": request.client_id,
             "sample_count": request.sample_count,
             "parameter_keys": request.parameter_keys,
+        }
+
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    except RuntimeError as error:
+        raise HTTPException(status_code=409, detail=str(error))
+
+
+@app.post("/rounds/{round_id}/model-updates", status_code=201)
+def submit_model_update(
+    round_id: int,
+    request: ModelUpdateRequest,
+):
+    try:
+        workflow.record_model_update(
+            round_id=round_id,
+            client_id=request.client_id,
+            sample_count=request.sample_count,
+            parameters=request.parameters,
+        )
+
+        return {
+            "message": "Model update received successfully",
+            "round_id": round_id,
+            "client_id": request.client_id,
+            "sample_count": request.sample_count,
+            "parameter_keys": list(request.parameters.keys()),
         }
 
     except ValueError as error:

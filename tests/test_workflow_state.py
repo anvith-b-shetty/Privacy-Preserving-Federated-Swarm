@@ -105,3 +105,85 @@ def test_only_one_round_can_run(workflow):
 
     with pytest.raises(RuntimeError):
         workflow.start_round()
+
+
+def test_record_model_update(workflow):
+    round_id = workflow.start_round()
+
+    parameters = {
+        "weight": [[0.12, 0.25]],
+        "bias": [0.05],
+    }
+
+    workflow.record_model_update(
+        round_id=round_id,
+        client_id="client_1",
+        sample_count=100,
+        parameters=parameters,
+    )
+
+    update = workflow.rounds[round_id].model_updates["client_1"]
+
+    assert update.client_id == "client_1"
+    assert update.round_id == round_id
+    assert update.sample_count == 100
+    assert update.parameters == parameters
+
+
+def test_record_model_update_unknown_client(workflow):
+    round_id = workflow.start_round()
+
+    with pytest.raises(ValueError, match="Unknown client"):
+        workflow.record_model_update(
+            round_id, "unknown_client", 100, {"weight": [0.1]}
+        )
+
+
+def test_record_model_update_invalid_sample_count(workflow):
+    round_id = workflow.start_round()
+
+    with pytest.raises(ValueError, match="Sample count must be positive"):
+        workflow.record_model_update(
+            round_id, "client_1", 0, {"weight": [0.1]}
+        )
+
+
+def test_record_model_update_empty_parameters(workflow):
+    round_id = workflow.start_round()
+
+    with pytest.raises(ValueError, match="non-empty dictionary"):
+        workflow.record_model_update(
+            round_id, "client_1", 100, {}
+        )
+
+
+def test_duplicate_model_update(workflow):
+    round_id = workflow.start_round()
+
+    workflow.record_model_update(
+        round_id, "client_1", 100, {"weight": [0.1]}
+    )
+
+    with pytest.raises(ValueError, match="already submitted"):
+        workflow.record_model_update(
+            round_id, "client_1", 100, {"weight": [0.2]}
+        )
+
+
+def test_record_model_update_unknown_round(workflow):
+    with pytest.raises(ValueError, match="Unknown round"):
+        workflow.record_model_update(
+            999, "client_1", 100, {"weight": [0.1]}
+        )
+
+
+def test_complete_round_with_model_update(workflow):
+    round_id = workflow.start_round()
+
+    workflow.record_model_update(
+        round_id, "client_1", 100, {"weight": [0.1]}
+    )
+
+    workflow.complete_round(round_id)
+
+    assert workflow.rounds[round_id].status.value == "completed"

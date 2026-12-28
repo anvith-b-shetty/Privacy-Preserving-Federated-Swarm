@@ -1,16 +1,18 @@
 
 from threading import RLock
+from datetime import datetime, timezone
 
 from shared.schemas import (
     ClientInfo,
     ClientUpdateInfo,
+    ModelUpdate,
     RoundInfo,
     RoundStatus,
 )
 
 
 class WorkflowState:
-    """Manage clients and federated training round metadata."""
+    """Manage clients and federated training round metadata and updates."""
 
     def __init__(self):
         self.clients: dict[str, ClientInfo] = {}
@@ -79,6 +81,47 @@ class WorkflowState:
                 parameter_keys=parameter_keys,
             )
 
+    def record_model_update(
+        self,
+        round_id: int,
+        client_id: str,
+        sample_count: int,
+        parameters: dict,
+    ) -> None:
+        """Store actual model parameters submitted by an edge client."""
+
+        with self._lock:
+            if client_id not in self.clients:
+                raise ValueError(f"Unknown client: {client_id}")
+
+            if round_id not in self.rounds:
+                raise ValueError(f"Unknown round: {round_id}")
+
+            round_info = self.rounds[round_id]
+
+            if round_info.status != RoundStatus.RUNNING:
+                raise RuntimeError("Round is not running.")
+
+            if client_id in round_info.model_updates:
+                raise ValueError(
+                    "Client has already submitted a model update."
+                )
+
+            if sample_count <= 0:
+                raise ValueError("Sample count must be positive.")
+
+            if not isinstance(parameters, dict) or not parameters:
+                raise ValueError(
+                    "Model parameters must be a non-empty dictionary."
+                )
+
+            round_info.model_updates[client_id] = ModelUpdate(
+                client_id=client_id,
+                round_id=round_id,
+                sample_count=sample_count,
+                parameters=parameters,
+            )
+
     def complete_round(self, round_id: int) -> None:
         with self._lock:
             if round_id not in self.rounds:
@@ -89,11 +132,10 @@ class WorkflowState:
             if round_info.status != RoundStatus.RUNNING:
                 raise RuntimeError("Round is not running.")
 
-            if not round_info.updates:
+            if not round_info.updates and not round_info.model_updates:
                 raise RuntimeError("Cannot complete a round without updates.")
 
             round_info.status = RoundStatus.COMPLETED
-            from datetime import datetime, timezone
             round_info.completed_at = datetime.now(timezone.utc)
 
     def get_round_summary(self, round_id: int) -> dict:
@@ -111,5 +153,12 @@ class WorkflowState:
                 "sample_count": sum(
                     update.sample_count
                     for update in round_info.updates.values()
+                ),
+                "model_update_clients": list(
+                    round_info.model_updates.keys()
+                ),
+                "model_update_sample_count": sum(
+                    update.sample_count
+                    for update in round_info.model_updates.values()
                 ),
             }

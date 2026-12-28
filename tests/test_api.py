@@ -189,3 +189,96 @@ def test_complete_unknown_round(client):
     assert response.status_code == 404
 
 
+
+
+def test_submit_model_update(client):
+    client.post(
+        "/clients/register",
+        json={"client_id": "client_1"},
+    )
+
+    round_response = client.post("/rounds/start")
+    round_id = round_response.json()["round_id"]
+
+    response = client.post(
+        f"/rounds/{round_id}/model-updates",
+        json={
+            "client_id": "client_1",
+            "sample_count": 100,
+            "parameters": {
+                "weight": [[0.12, 0.25]],
+                "bias": [0.05],
+            },
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["client_id"] == "client_1"
+    assert response.json()["sample_count"] == 100
+    assert response.json()["parameter_keys"] == ["weight", "bias"]
+
+
+def test_model_update_unknown_client(client):
+    round_response = client.post("/rounds/start")
+    round_id = round_response.json()["round_id"]
+
+    response = client.post(
+        f"/rounds/{round_id}/model-updates",
+        json={
+            "client_id": "unknown_client",
+            "sample_count": 100,
+            "parameters": {"weight": [0.1]},
+        },
+    )
+
+    assert response.status_code == 400
+
+
+def test_duplicate_model_update_api(client):
+    client.post(
+        "/clients/register",
+        json={"client_id": "client_1"},
+    )
+
+    round_response = client.post("/rounds/start")
+    round_id = round_response.json()["round_id"]
+
+    payload = {
+        "client_id": "client_1",
+        "sample_count": 100,
+        "parameters": {"weight": [0.1]},
+    }
+
+    first_response = client.post(
+        f"/rounds/{round_id}/model-updates",
+        json=payload,
+    )
+
+    second_response = client.post(
+        f"/rounds/{round_id}/model-updates",
+        json=payload,
+    )
+
+    assert first_response.status_code == 201
+    assert second_response.status_code == 400
+
+
+def test_model_update_empty_parameters_api(client):
+    client.post(
+        "/clients/register",
+        json={"client_id": "client_1"},
+    )
+
+    round_response = client.post("/rounds/start")
+    round_id = round_response.json()["round_id"]
+
+    response = client.post(
+        f"/rounds/{round_id}/model-updates",
+        json={
+            "client_id": "client_1",
+            "sample_count": 100,
+            "parameters": {},
+        },
+    )
+
+    assert response.status_code == 422
