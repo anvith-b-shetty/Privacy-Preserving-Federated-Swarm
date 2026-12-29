@@ -1,6 +1,8 @@
 
 from threading import RLock
 from datetime import datetime, timezone
+from server.aggregation import federated_average
+from server.aggregation import federated_average
 
 from shared.schemas import (
     ClientInfo,
@@ -137,6 +139,44 @@ class WorkflowState:
 
             round_info.status = RoundStatus.COMPLETED
             round_info.completed_at = datetime.now(timezone.utc)
+
+    def aggregate_round(self, round_id: int) -> dict:
+        """Aggregate submitted client model updates using FedAvg."""
+
+        with self._lock:
+            if round_id not in self.rounds:
+                raise ValueError(f"Unknown round: {round_id}")
+
+            round_info = self.rounds[round_id]
+
+            if round_info.status != RoundStatus.COMPLETED:
+                raise RuntimeError(
+                    "Round must be completed before aggregation."
+                )
+
+            if not round_info.model_updates:
+                raise RuntimeError(
+                    "Cannot aggregate a round without model updates."
+                )
+
+            if round_info.aggregated_parameters is not None:
+                raise RuntimeError(
+                    "Round has already been aggregated."
+                )
+
+            model_updates = [
+                {
+                    "sample_count": update.sample_count,
+                    "parameters": update.parameters,
+                }
+                for update in round_info.model_updates.values()
+            ]
+
+            aggregated_parameters = federated_average(model_updates)
+
+            round_info.aggregated_parameters = aggregated_parameters
+
+            return aggregated_parameters.copy()
 
     def get_round_summary(self, round_id: int) -> dict:
         with self._lock:

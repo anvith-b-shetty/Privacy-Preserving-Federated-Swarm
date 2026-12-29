@@ -282,3 +282,128 @@ def test_model_update_empty_parameters_api(client):
     )
 
     assert response.status_code == 422
+
+
+def test_aggregate_round_api_success(client):
+    for client_id in ["client_1", "client_2"]:
+        client.post(
+            "/clients/register",
+            json={"client_id": client_id},
+        )
+
+    round_id = client.post("/rounds/start").json()["round_id"]
+
+    updates = [
+        {
+            "client_id": "client_1",
+            "sample_count": 100,
+            "parameters": {
+                "weight": [0.12, 0.25],
+                "bias": [0.05],
+            },
+        },
+        {
+            "client_id": "client_2",
+            "sample_count": 150,
+            "parameters": {
+                "weight": [0.18, 0.30],
+                "bias": [0.08],
+            },
+        },
+    ]
+
+    for update in updates:
+        response = client.post(
+            f"/rounds/{round_id}/model-updates",
+            json=update,
+        )
+        assert response.status_code == 201
+
+    complete_response = client.post(
+        f"/rounds/{round_id}/complete"
+    )
+    assert complete_response.status_code == 200
+
+    response = client.post(
+        f"/rounds/{round_id}/aggregate"
+    )
+
+    assert response.status_code == 200
+
+    result = response.json()["aggregated_parameters"]
+
+    assert result["weight"] == pytest.approx([0.156, 0.28])
+    assert result["bias"] == pytest.approx([0.068])
+
+
+def test_aggregate_unknown_round_api(client):
+    response = client.post("/rounds/999/aggregate")
+
+    assert response.status_code == 404
+
+
+def test_aggregate_running_round_api(client):
+    round_id = client.post("/rounds/start").json()["round_id"]
+
+    response = client.post(
+        f"/rounds/{round_id}/aggregate"
+    )
+
+    assert response.status_code == 409
+
+
+def test_aggregate_without_model_updates_api(client):
+    client.post(
+        "/clients/register",
+        json={"client_id": "client_1"},
+    )
+
+    round_id = client.post("/rounds/start").json()["round_id"]
+
+    client.post(
+        f"/rounds/{round_id}/updates",
+        json={
+            "client_id": "client_1",
+            "sample_count": 100,
+            "parameter_keys": ["weight"],
+        },
+    )
+
+    client.post(f"/rounds/{round_id}/complete")
+
+    response = client.post(
+        f"/rounds/{round_id}/aggregate"
+    )
+
+    assert response.status_code == 409
+
+
+def test_duplicate_aggregation_api(client):
+    client.post(
+        "/clients/register",
+        json={"client_id": "client_1"},
+    )
+
+    round_id = client.post("/rounds/start").json()["round_id"]
+
+    client.post(
+        f"/rounds/{round_id}/model-updates",
+        json={
+            "client_id": "client_1",
+            "sample_count": 100,
+            "parameters": {"weight": [0.2]},
+        },
+    )
+
+    client.post(f"/rounds/{round_id}/complete")
+
+    first_response = client.post(
+        f"/rounds/{round_id}/aggregate"
+    )
+
+    second_response = client.post(
+        f"/rounds/{round_id}/aggregate"
+    )
+
+    assert first_response.status_code == 200
+    assert second_response.status_code == 409

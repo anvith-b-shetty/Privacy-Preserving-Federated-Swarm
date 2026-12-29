@@ -40,3 +40,53 @@ All modules communicate through defined interfaces and are tested as one distrib
 
 
 
+
+## 7. Federated Averaging (FedAvg)
+
+### 7.1 Aggregation Module
+
+File: `server/aggregation.py`
+
+The federated server implements sample-weighted Federated Averaging using the model parameters and sample counts submitted by participating clients.
+
+The aggregation formula is:
+
+W_global = (N1 × W1 + N2 × W2 + ... + Nn × Wn) / (N1 + N2 + ... + Nn)
+
+### 7.2 Aggregation Workflow
+
+1. Clients register with the federated server.
+2. The server starts a federated round.
+3. Clients submit model parameters and sample counts.
+4. The server completes the round.
+5. The aggregation module validates the submitted parameters.
+6. FedAvg calculates the weighted global parameters.
+7. The server returns the aggregated parameters.
+
+### 7.3 Aggregation API
+
+Endpoint: `POST /rounds/{round_id}/aggregate`
+
+The endpoint triggers aggregation for a completed round containing model updates.
+
+It prevents aggregation of incomplete rounds, rounds without model updates, and duplicate aggregation requests.
+
+### 7.4 Docker Validation Example
+
+Two simulated clients submitted:
+
+| Parameter | Client 1 | Client 2 |
+|---|---:|---:|
+| Sample count | 100 | 150 |
+| Weight | [0.12, 0.25] | [0.18, 0.30] |
+| Bias | [0.05] | [0.08] |
+
+The server returned:
+
+- Weight: `[0.156, 0.28]`
+- Bias: `[0.068]`
+
+The implementation passed automated tests and was verified through the Docker-based API.
+
+Note: Current aggregation operates on simulated numeric model parameters. Actual neural-network training and encrypted model updates have not yet been integrated.
+

@@ -129,6 +129,22 @@ def submit_model_update(
     except RuntimeError as error:
         raise HTTPException(status_code=409, detail=str(error))
 
+@app.post("/rounds/{round_id}/aggregate")
+def aggregate_round(round_id: int):
+    try:
+        aggregated_parameters = workflow.aggregate_round(round_id)
+
+        return {
+            "message": "Federated averaging completed successfully",
+            "round_id": round_id,
+            "aggregated_parameters": aggregated_parameters,
+        }
+
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+
+    except RuntimeError as error:
+        raise HTTPException(status_code=409, detail=str(error))
 
 @app.post("/rounds/{round_id}/complete")
 def complete_round(round_id: int):

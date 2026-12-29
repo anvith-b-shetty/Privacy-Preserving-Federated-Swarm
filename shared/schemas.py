@@ -46,5 +46,6 @@ class RoundInfo:
     status: RoundStatus = RoundStatus.PENDING
     updates: dict[str, ClientUpdateInfo] = field(default_factory=dict)
     model_updates: dict[str, ModelUpdate] = field(default_factory=dict)
+    aggregated_parameters: dict[str, Any] | None = None
     started_at: datetime | None = None
     completed_at: datetime | None = None
