@@ -146,6 +146,27 @@ def aggregate_round(round_id: int):
     except RuntimeError as error:
         raise HTTPException(status_code=409, detail=str(error))
 
+@app.get("/rounds/{round_id}/global-model")
+def get_global_model(round_id: int, client_id: str):
+    try:
+        parameters = workflow.get_global_model(
+            round_id=round_id,
+            client_id=client_id,
+        )
+
+        return {
+            "message": "Global model retrieved successfully",
+            "round_id": round_id,
+            "client_id": client_id,
+            "global_parameters": parameters,
+        }
+
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+
+    except RuntimeError as error:
+        raise HTTPException(status_code=409, detail=str(error))
+
 @app.post("/rounds/{round_id}/complete")
 def complete_round(round_id: int):
     try:

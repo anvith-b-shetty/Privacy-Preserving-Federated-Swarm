@@ -407,3 +407,138 @@ def test_duplicate_aggregation_api(client):
 
     assert first_response.status_code == 200
     assert second_response.status_code == 409
+
+def test_get_global_model_api_success(client):
+    client.post(
+        "/clients/register",
+        json={"client_id": "client_1"},
+    )
+
+    round_id = client.post("/rounds/start").json()["round_id"]
+
+    client.post(
+        f"/rounds/{round_id}/model-updates",
+        json={
+            "client_id": "client_1",
+            "sample_count": 100,
+            "parameters": {
+                "weight": [0.12, 0.25],
+                "bias": [0.05],
+            },
+        },
+    )
+
+    client.post(f"/rounds/{round_id}/complete")
+    client.post(f"/rounds/{round_id}/aggregate")
+
+    response = client.get(
+        f"/rounds/{round_id}/global-model",
+        params={"client_id": "client_1"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["global_parameters"] == {
+        "weight": [0.12, 0.25],
+        "bias": [0.05],
+    }
+
+def test_get_global_model_unknown_client_api(client):
+    client.post(
+        "/clients/register",
+        json={"client_id": "client_1"},
+    )
+
+    round_id = client.post("/rounds/start").json()["round_id"]
+
+    client.post(
+        f"/rounds/{round_id}/model-updates",
+        json={
+            "client_id": "client_1",
+            "sample_count": 100,
+            "parameters": {"weight": [0.2]},
+        },
+    )
+
+    client.post(f"/rounds/{round_id}/complete")
+    client.post(f"/rounds/{round_id}/aggregate")
+
+    response = client.get(
+        f"/rounds/{round_id}/global-model",
+        params={"client_id": "unknown_client"},
+    )
+
+    assert response.status_code == 404
+
+def test_get_global_model_unknown_round_api(client):
+    client.post(
+        "/clients/register",
+        json={"client_id": "client_1"},
+    )
+
+    response = client.get(
+        "/rounds/999/global-model",
+        params={"client_id": "client_1"},
+    )
+
+    assert response.status_code == 404
+
+def test_get_global_model_before_aggregation_api(client):
+    client.post(
+        "/clients/register",
+        json={"client_id": "client_1"},
+    )
+
+    round_id = client.post("/rounds/start").json()["round_id"]
+
+    response = client.get(
+        f"/rounds/{round_id}/global-model",
+        params={"client_id": "client_1"},
+    )
+
+    assert response.status_code == 409
+
+def test_multiple_clients_retrieve_same_global_model_api(client):
+    for client_id in ["client_1", "client_2"]:
+        client.post(
+            "/clients/register",
+            json={"client_id": client_id},
+        )
+
+    round_id = client.post("/rounds/start").json()["round_id"]
+
+    client.post(
+        f"/rounds/{round_id}/model-updates",
+        json={
+            "client_id": "client_1",
+            "sample_count": 100,
+            "parameters": {"weight": [0.12]},
+        },
+    )
+
+    client.post(
+        f"/rounds/{round_id}/model-updates",
+        json={
+            "client_id": "client_2",
+            "sample_count": 150,
+            "parameters": {"weight": [0.18]},
+        },
+    )
+
+    client.post(f"/rounds/{round_id}/complete")
+    client.post(f"/rounds/{round_id}/aggregate")
+
+    response1 = client.get(
+        f"/rounds/{round_id}/global-model",
+        params={"client_id": "client_1"},
+    )
+
+    response2 = client.get(
+        f"/rounds/{round_id}/global-model",
+        params={"client_id": "client_2"},
+    )
+
+    assert response1.status_code == 200
+    assert response2.status_code == 200
+
+    assert response1.json()["global_parameters"] == {"weight": [0.156]}
+    assert response2.json()["global_parameters"] == {"weight": [0.156]}

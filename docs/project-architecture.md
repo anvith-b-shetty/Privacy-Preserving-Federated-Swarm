@@ -51,7 +51,7 @@ The federated server implements sample-weighted Federated Averaging using the mo
 
 The aggregation formula is:
 
-W_global = (N1 × W1 + N2 × W2 + ... + Nn × Wn) / (N1 + N2 + ... + Nn)
+W_global = (N1   W1 + N2   W2 + ... + Nn   Wn) / (N1 + N2 + ... + Nn)
 
 ### 7.2 Aggregation Workflow
 
@@ -89,4 +89,47 @@ The server returned:
 The implementation passed automated tests and was verified through the Docker-based API.
 
 Note: Current aggregation operates on simulated numeric model parameters. Actual neural-network training and encrypted model updates have not yet been integrated.
+
+## 8. Global Model Distribution
+
+The federated server distributes aggregated global model parameters to registered edge clients after successful FedAvg aggregation.
+
+### 8.1 Global Model Retrieval
+
+The `get_global_model()` method in `server/workflow_state.py` retrieves the aggregated parameters for a specified federated round.
+
+It verifies:
+- The requesting client is registered.
+- The requested round exists.
+- Aggregation has been completed.
+
+A deep copy of the global parameters is returned to prevent callers from modifying the server's stored model.
+
+### 8.2 Global Model API
+
+Endpoint: `GET /rounds/{round_id}/global-model`
+
+Query parameter:
+- `client_id`: Registered client requesting the global model.
+
+The endpoint returns:
+- Round ID
+- Client ID
+- Aggregated global model parameters
+
+### 8.3 Validation and Testing
+
+The implementation was verified through:
+- Workflow unit tests.
+- API endpoint tests.
+- Unknown-client and unknown-round validation.
+- Validation of model availability before aggregation.
+- Multiple-client global model retrieval.
+- Docker-based integration testing.
+
+Two registered clients successfully retrieved identical global model parameters after aggregation.
+
+### 8.4 Current Implementation Scope
+
+Global model distribution currently transfers simulated numeric model parameters through the FastAPI server. Actual neural-network weight serialization and deployment to local PyTorch models remain future integration tasks.
 

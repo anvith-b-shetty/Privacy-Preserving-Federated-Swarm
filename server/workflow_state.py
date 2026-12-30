@@ -1,7 +1,8 @@
 
+from copy import deepcopy
 from threading import RLock
 from datetime import datetime, timezone
-from server.aggregation import federated_average
+
 from server.aggregation import federated_average
 
 from shared.schemas import (
@@ -177,6 +178,30 @@ class WorkflowState:
             round_info.aggregated_parameters = aggregated_parameters
 
             return aggregated_parameters.copy()
+
+    def get_global_model(
+        self,
+        round_id: int,
+        client_id: str,
+    ) -> dict:
+        """Return aggregated global model parameters to a registered client."""
+
+        with self._lock:
+            if client_id not in self.clients:
+                raise ValueError(f"Unknown client: {client_id}")
+
+            if round_id not in self.rounds:
+                raise ValueError(f"Unknown round: {round_id}")
+
+            round_info = self.rounds[round_id]
+
+            if round_info.aggregated_parameters is None:
+                raise RuntimeError(
+                    "Global model is not available. "
+                    "Complete aggregation first."
+                )
+
+            return deepcopy(round_info.aggregated_parameters)
 
     def get_round_summary(self, round_id: int) -> dict:
         with self._lock:

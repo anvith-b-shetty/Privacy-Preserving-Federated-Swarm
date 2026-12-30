@@ -270,3 +270,80 @@ def test_prevent_duplicate_round_aggregation(workflow):
 
     with pytest.raises(RuntimeError, match="already been aggregated"):
         workflow.aggregate_round(round_id)
+
+def test_get_global_model_success():
+    workflow = WorkflowState()
+    workflow.register_client("client-1")
+
+    round_id = workflow.start_round()
+
+    workflow.record_model_update(
+        round_id=round_id,
+        client_id="client-1",
+        sample_count=100,
+        parameters={
+            "weight": [0.12, 0.25],
+            "bias": [0.05],
+        },
+    )
+
+    workflow.complete_round(round_id)
+    workflow.aggregate_round(round_id)
+
+    result = workflow.get_global_model(round_id, "client-1")
+
+    assert result == {
+        "weight": [0.12, 0.25],
+        "bias": [0.05],
+    }
+
+
+def test_get_global_model_unknown_client():
+    workflow = WorkflowState()
+
+    round_id = workflow.start_round()
+
+    with pytest.raises(ValueError, match="Unknown client"):
+        workflow.get_global_model(round_id, "unknown-client")
+
+
+def test_get_global_model_unknown_round():
+    workflow = WorkflowState()
+    workflow.register_client("client-1")
+
+    with pytest.raises(ValueError, match="Unknown round"):
+        workflow.get_global_model(999, "client-1")
+
+
+def test_get_global_model_before_aggregation():
+    workflow = WorkflowState()
+    workflow.register_client("client-1")
+
+    round_id = workflow.start_round()
+
+    with pytest.raises(RuntimeError, match="Global model is not available"):
+        workflow.get_global_model(round_id, "client-1")
+
+
+def test_get_global_model_returns_independent_copy():
+    workflow = WorkflowState()
+    workflow.register_client("client-1")
+
+    round_id = workflow.start_round()
+
+    workflow.record_model_update(
+        round_id=round_id,
+        client_id="client-1",
+        sample_count=100,
+        parameters={"weight": [0.12, 0.25]},
+    )
+
+    workflow.complete_round(round_id)
+    workflow.aggregate_round(round_id)
+
+    result = workflow.get_global_model(round_id, "client-1")
+    result["weight"][0] = 999
+
+    stored = workflow.get_global_model(round_id, "client-1")
+
+    assert stored["weight"] == [0.12, 0.25]
