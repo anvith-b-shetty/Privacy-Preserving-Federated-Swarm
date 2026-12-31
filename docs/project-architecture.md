@@ -133,3 +133,27 @@ Two registered clients successfully retrieved identical global model parameters 
 
 Global model distribution currently transfers simulated numeric model parameters through the FastAPI server. Actual neural-network weight serialization and deployment to local PyTorch models remain future integration tasks.
 
+## 9. Edge Client Global Model Retrieval
+
+The edge client now supports retrieving the aggregated global model from the federated server.
+
+### Implementation
+
+- Added `get_global_model(round_id)` to `clients/edge_client.py`.
+- The function sends a GET request to:
+  `/rounds/{round_id}/global-model?client_id={CLIENT_ID}`
+- Uses the existing `send_request()` function for server communication and response handling.
+- Returns the global model response containing the round ID, client ID, and aggregated parameters.
+
+### Testing
+
+Three unit tests were added:
+- Successful global model retrieval.
+- Handling an unavailable global model.
+- Handling connection failures.
+
+Live Docker integration was also verified using two registered clients. Both clients submitted model updates, the server completed FedAvg aggregation, and the Python edge-client helper successfully retrieved the resulting global model.
+
+### Scope
+
+The current implementation retrieves simulated numeric model parameters. Actual PyTorch model-weight loading, local training, and encrypted model distribution remain future implementation tasks.

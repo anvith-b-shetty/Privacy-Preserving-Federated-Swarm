@@ -1,4 +1,4 @@
-﻿import json
+import json
 import os
 import urllib.error
 import urllib.request
@@ -101,6 +101,17 @@ def get_round_summary(round_id):
     return send_request(
         "GET",
         f"/rounds/{round_id}",
+    )
+
+
+def get_global_model(round_id):
+    """Retrieve the aggregated global model from the federated server."""
+
+    print("\nRetrieving aggregated global model...")
+
+    return send_request(
+        "GET",
+        f"/rounds/{round_id}/global-model?client_id={CLIENT_ID}",
     )
 
 

@@ -1,4 +1,4 @@
-﻿import json
+import json
 from unittest.mock import MagicMock, patch
 
 from clients import edge_client
@@ -94,4 +94,50 @@ def test_start_round_failure():
             edge_client.start_round()
             assert False, "Expected RuntimeError"
         except RuntimeError:
+            pass
+
+
+def test_get_global_model():
+    expected = {
+        "message": "Global model retrieved successfully",
+        "round_id": 5,
+        "client_id": edge_client.CLIENT_ID,
+        "global_parameters": {
+            "weight": [0.156, 0.28],
+            "bias": [0.068],
+        },
+    }
+
+    with patch(
+        "clients.edge_client.send_request",
+        return_value=expected,
+    ) as mock_request:
+        result = edge_client.get_global_model(5)
+
+    assert result == expected
+    mock_request.assert_called_once_with(
+        "GET",
+        f"/rounds/5/global-model?client_id={edge_client.CLIENT_ID}",
+    )
+
+
+def test_get_global_model_not_available():
+    with patch(
+        "clients.edge_client.send_request",
+        return_value=None,
+    ):
+        result = edge_client.get_global_model(5)
+
+    assert result is None
+
+
+def test_get_global_model_connection_failure():
+    with patch(
+        "clients.edge_client.send_request",
+        side_effect=ConnectionError("Server unavailable"),
+    ):
+        try:
+            edge_client.get_global_model(5)
+            assert False, "Expected ConnectionError"
+        except ConnectionError:
             pass
