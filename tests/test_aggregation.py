@@ -117,3 +117,83 @@ def test_federated_average_rejects_scalar_list_mismatch():
 
     with pytest.raises(ValueError, match="shapes"):
         federated_average(updates)
+
+def test_federated_average_two_dimensional_weights():
+    updates = [
+        {
+            "sample_count": 100,
+            "parameters": {
+                "weight": [[1.0, 2.0], [3.0, 4.0]]
+            },
+        },
+        {
+            "sample_count": 300,
+            "parameters": {
+                "weight": [[3.0, 4.0], [5.0, 8.0]]
+            },
+        },
+    ]
+
+    result = federated_average(updates)
+
+    assert result["weight"][0] == pytest.approx([2.5, 3.5])
+    assert result["weight"][1] == pytest.approx([4.5, 7.0])
+
+
+def test_federated_average_nested_model_parameters():
+    updates = [
+        {
+            "sample_count": 100,
+            "parameters": {
+                "network.0.weight": [[1.0, 2.0], [3.0, 4.0]],
+                "network.0.bias": [1.0, 2.0],
+            },
+        },
+        {
+            "sample_count": 100,
+            "parameters": {
+                "network.0.weight": [[3.0, 4.0], [5.0, 6.0]],
+                "network.0.bias": [3.0, 4.0],
+            },
+        },
+    ]
+
+    result = federated_average(updates)
+
+    assert result["network.0.weight"][0] == pytest.approx([2.0, 3.0])
+    assert result["network.0.weight"][1] == pytest.approx([4.0, 5.0])
+    assert result["network.0.bias"] == pytest.approx([2.0, 3.0])
+
+
+def test_federated_average_rejects_nested_shape_mismatch():
+    updates = [
+        {
+            "sample_count": 100,
+            "parameters": {
+                "weight": [[1.0, 2.0], [3.0, 4.0]]
+            },
+        },
+        {
+            "sample_count": 100,
+            "parameters": {
+                "weight": [[1.0], [3.0]]
+            },
+        },
+    ]
+
+    with pytest.raises(ValueError, match="shapes"):
+        federated_average(updates)
+
+
+def test_federated_average_rejects_empty_nested_list():
+    updates = [
+        {
+            "sample_count": 100,
+            "parameters": {
+                "weight": [[1.0, 2.0], []]
+            },
+        }
+    ]
+
+    with pytest.raises(ValueError, match="Invalid list parameter"):
+        federated_average(updates)

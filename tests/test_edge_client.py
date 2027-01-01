@@ -1,7 +1,16 @@
+
 import json
+import pytest
+import torch
+
 from unittest.mock import MagicMock, patch
 
 from clients import edge_client
+from clients.edge_client import (
+    create_client_model,
+    extract_model_weights,
+    load_global_model_into_client,
+)
 
 
 def test_send_request_success():
@@ -141,3 +150,128 @@ def test_get_global_model_connection_failure():
             assert False, "Expected ConnectionError"
         except ConnectionError:
             pass
+
+
+def test_create_client_model():
+    model = create_client_model()
+
+    assert model is not None
+    assert len(model.state_dict()) == 4
+
+
+def test_load_global_model_into_client():
+    source_model = create_client_model()
+    global_parameters = extract_model_weights(source_model)
+
+    client_model = create_client_model()
+
+    response = {
+        "global_parameters": global_parameters
+    }
+
+    result = load_global_model_into_client(
+        client_model,
+        response,
+    )
+
+    assert result is client_model
+
+    for key in source_model.state_dict():
+        assert torch.equal(
+            source_model.state_dict()[key],
+            client_model.state_dict()[key],
+        )
+
+
+def test_load_global_model_rejects_unavailable_response():
+    model = create_client_model()
+
+    with pytest.raises(
+        ValueError,
+        match="Global model response is unavailable",
+    ):
+        load_global_model_into_client(model, None)
+
+
+def test_load_global_model_rejects_invalid_parameters():
+    model = create_client_model()
+
+    response = {
+        "global_parameters": None
+    }
+
+    with pytest.raises(
+        ValueError,
+        match="Invalid global model parameters",
+    ):
+        load_global_model_into_client(model, response)
+
+
+def test_submit_model_update():
+    model = create_client_model()
+    parameters = extract_model_weights(model)
+
+    expected_response = {
+        "message": "Model update received successfully",
+        "round_id": 1,
+        "client_id": edge_client.CLIENT_ID,
+        "sample_count": 100,
+        "parameter_keys": list(parameters.keys()),
+    }
+
+    with patch.object(
+        edge_client,
+        "send_request",
+        return_value=expected_response,
+    ) as mock_request:
+
+        result = edge_client.submit_model_update(1, model)
+
+    mock_request.assert_called_once_with(
+        "POST",
+        "/rounds/1/model-updates",
+        {
+            "client_id": edge_client.CLIENT_ID,
+            "sample_count": 100,
+            "parameters": parameters,
+        },
+    )
+
+    assert result == expected_response
+
+
+def test_submit_model_update_custom_sample_count():
+    model = create_client_model()
+    parameters = extract_model_weights(model)
+
+    with patch.object(
+        edge_client,
+        "send_request",
+        return_value={"message": "Model update received successfully"},
+    ) as mock_request:
+
+        edge_client.submit_model_update(2, model, sample_count=250)
+
+    payload = mock_request.call_args.args[2]
+
+    assert payload["sample_count"] == 250
+    assert payload["parameters"] == parameters
+
+
+def test_submit_model_update_uses_serializable_parameters():
+    model = create_client_model()
+
+    with patch.object(
+        edge_client,
+        "send_request",
+        return_value={"message": "Model update received successfully"},
+    ) as mock_request:
+
+        edge_client.submit_model_update(3, model)
+
+    payload = mock_request.call_args.args[2]
+
+    assert isinstance(payload["parameters"], dict)
+
+    for value in payload["parameters"].values():
+        assert isinstance(value, list)

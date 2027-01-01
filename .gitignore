@@ -3,7 +3,10 @@
 __pycache__/
 *.py[cod]
 *.pyo
+
+# Virtual environments
 .venv/
+.venv-torch/
 venv/
 env/
 

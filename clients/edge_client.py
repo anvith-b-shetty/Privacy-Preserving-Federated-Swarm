@@ -1,8 +1,13 @@
-import json
+﻿import json
 import os
 import urllib.error
 import urllib.request
 
+from shared.model import FederatedMLP
+from shared.model_utils import (
+    extract_model_weights,
+    load_model_weights,
+)
 
 SERVER_URL = os.getenv(
     "SERVER_URL",
@@ -95,6 +100,30 @@ def submit_update(round_id):
     )
 
 
+def submit_model_update(round_id, model, sample_count=100):
+    """Submit actual PyTorch model parameters to the federated server."""
+
+    print("\nExtracting local PyTorch model weights...")
+
+    parameters = extract_model_weights(model)
+
+    print("[SUCCESS] Model weights extracted.")
+
+    print("\nSubmitting PyTorch model update...")
+
+    payload = {
+        "client_id": CLIENT_ID,
+        "sample_count": sample_count,
+        "parameters": parameters,
+    }
+
+    return send_request(
+        "POST",
+        f"/rounds/{round_id}/model-updates",
+        payload,
+    )
+
+
 def get_round_summary(round_id):
     print("\nRetrieving federated round summary...")
 
@@ -113,6 +142,36 @@ def get_global_model(round_id):
         "GET",
         f"/rounds/{round_id}/global-model?client_id={CLIENT_ID}",
     )
+
+
+def create_client_model():
+    """Initialize the local PyTorch model for an edge client."""
+
+    print("\nInitializing local PyTorch model...")
+
+    model = FederatedMLP()
+
+    print("[SUCCESS] Local PyTorch model initialized.")
+
+    return model
+
+
+def load_global_model_into_client(model, global_response):
+    """Load received global parameters into the local PyTorch model."""
+
+    if global_response is None:
+        raise ValueError("Global model response is unavailable.")
+
+    global_parameters = global_response.get("global_parameters")
+
+    if not isinstance(global_parameters, dict):
+        raise ValueError("Invalid global model parameters.")
+
+    load_model_weights(model, global_parameters)
+
+    print("[SUCCESS] Global model loaded into local PyTorch model.")
+
+    return model
 
 
 def main():
