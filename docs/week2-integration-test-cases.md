@@ -38,16 +38,16 @@ Week 2 introduces Fully Homomorphic Encryption (FHE via TenSEAL) into the federa
 
 ## 3. Suite B — Ciphertext Aggregation (`INT-AGG-*`)
 
-*Target execution: Week 2 — Validate ciphertext aggregation*
+*Active in [`tests/integration/test_ciphertext_aggregation.py`](../tests/integration/test_ciphertext_aggregation.py) (uses real TenSEAL CKKS automatically when installed, otherwise blind masked-additive test fixture)*
 
 | ID | Title | Modules | Inputs | Steps | Expected Output / Pass Criteria | Priority | Status |
 |---|---|---|---|---|---|---|---|
-| **INT-AGG-01** | Server aggregates ciphertexts without secret key | `privacy`, `server` | 3+ encrypted client updates, public context only | Run weighted aggregation using server context stripped of secret key | Produces valid aggregated ciphertext without raising decryption errors or requesting secret key | P0 | Queued |
-| **INT-AGG-02** | Partial client participation with ciphertexts | `clients`, `privacy`, `server` | 5 registered clients, 3 submit encrypted updates | Execute aggregation round with 60% participation | Weights normalized across participating sample counts only; `participation_rate == 60.0` | P0 | Queued |
-| **INT-AGG-03** | Duplicate or stale round ciphertext ignored | `server`, `privacy` | Same client submits twice for round `r`, plus stale `r-1` | Ingest duplicate and stale updates before round close | Duplicate/stale updates do not double-weight or corrupt ciphertext sum | P1 | Queued |
-| **INT-AGG-04** | Mismatched weight vector length rejected | `server`, `privacy` | Encrypted vectors of differing dimensions | Aggregate valid vectors alongside mismatched vector | Bad vector rejected and logged as `invalid_payload`; valid round completes | P1 | Queued |
-| **INT-AGG-05** | Multi-round ciphertext aggregation stability | `clients`, `privacy`, `server` | 3 consecutive encrypted federated rounds | Encrypt → aggregate → decrypt (test harness only) → re-encrypt for next round | No `NaN`/`Inf` values, scale drift stays within tolerance across all 3 rounds | P0 | Queued |
-| **INT-AGG-06** | Aggregation timing & overhead captured | `server`, `privacy`, `dashboard` | Timed homomorphic aggregation step | Record round metrics with `encryption_overhead_sec` | `encryption_overhead_sec >= 0`, `fhe_scheme` populated, schema validates cleanly | P2 | Queued |
+| **INT-AGG-01** | Server aggregates ciphertexts without secret key | `privacy`, `server` | 3+ encrypted client updates, public context only | Run weighted aggregation using server context stripped of secret key | Produces valid aggregated ciphertext without raising decryption errors or requesting secret key | P0 | **Active** |
+| **INT-AGG-02** | Partial client participation with ciphertexts | `clients`, `privacy`, `server` | 5 registered clients, 3 submit encrypted updates | Execute aggregation round with 60% participation | Weights normalized across participating sample counts only; `participation_rate == 60.0` | P0 | **Active** |
+| **INT-AGG-03** | Duplicate or stale round ciphertext ignored | `server`, `privacy` | Same client submits twice for round `r`, plus stale `r-1` | Ingest duplicate and stale updates before round close | Duplicate/stale updates do not double-weight or corrupt ciphertext sum | P1 | **Active** |
+| **INT-AGG-04** | Mismatched weight vector length rejected | `server`, `privacy` | Encrypted vectors of differing dimensions | Aggregate valid vectors alongside mismatched vector | Bad vector rejected and logged as `invalid_payload`; valid round completes | P1 | **Active** |
+| **INT-AGG-05** | Multi-round ciphertext aggregation stability | `clients`, `privacy`, `server` | 3 consecutive encrypted federated rounds | Encrypt → aggregate → decrypt (test harness only) → re-encrypt for next round | No `NaN`/`Inf` values, scale drift stays within tolerance across all 3 rounds | P0 | **Active** |
+| **INT-AGG-06** | Aggregation timing & overhead captured | `server`, `privacy`, `dashboard` | Timed homomorphic aggregation step | Record round metrics with `encryption_overhead_sec` | `encryption_overhead_sec >= 0`, `fhe_scheme` populated, schema validates cleanly | P2 | **Active** |
 
 ---
 

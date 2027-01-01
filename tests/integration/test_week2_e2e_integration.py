@@ -249,28 +249,8 @@ def test_int_e2e_06_dashboard_renders_active_fhe_badge(
 # ---------------------------------------------------------------------------
 # Queued Week 2 test cases (implemented in subsequent Week 2 milestones)
 # INT-TX-01..06 are active in tests/integration/test_encrypted_transmission.py.
+# INT-AGG-01..06 are active in tests/integration/test_ciphertext_aggregation.py.
 # ---------------------------------------------------------------------------
-
-
-@pytest.mark.integration
-@pytest.mark.security
-@pytest.mark.skip(reason="INT-AGG-01: Pending Week 2 ciphertext aggregation & TenSEAL.")
-def test_int_agg_01_server_aggregates_without_secret_key() -> None:
-    """INT-AGG-01: Aggregator performs homomorphic averaging using public context only."""
-
-
-@pytest.mark.integration
-@pytest.mark.security
-@pytest.mark.skip(reason="INT-AGG-02: Pending Week 2 ciphertext aggregation & TenSEAL.")
-def test_int_agg_02_partial_participation_encrypted_aggregation() -> None:
-    """INT-AGG-02: Encrypted FedAvg normalizes correctly under partial participation."""
-
-
-@pytest.mark.integration
-@pytest.mark.security
-@pytest.mark.skip(reason="INT-AGG-03: Pending Week 2 ciphertext aggregation & TenSEAL.")
-def test_int_agg_03_duplicate_or_stale_ciphertext_ignored() -> None:
-    """INT-AGG-03: Duplicate/stale round ciphertexts do not corrupt aggregation."""
 
 
 @pytest.mark.integration
