@@ -53,14 +53,14 @@ Week 2 introduces Fully Homomorphic Encryption (FHE via TenSEAL) into the federa
 
 ## 4. Suite C — Encrypted vs. Plaintext Parity (`INT-CMP-*`)
 
-*Target execution: Week 2 — Compare encrypted and plaintext results*
+*Active in [`tests/integration/test_encrypted_vs_plaintext.py`](../tests/integration/test_encrypted_vs_plaintext.py) with CLI report runner [`dashboard/compare_fhe_vs_plaintext.py`](../dashboard/compare_fhe_vs_plaintext.py)*
 
 | ID | Title | Modules | Inputs | Steps | Expected Output / Pass Criteria | Priority | Status |
 |---|---|---|---|---|---|---|---|
-| **INT-CMP-01** | Single-round weighted average parity | `privacy`, `server` | Identical synthetic weight vectors & sample counts | Run plaintext `fedavg_reference()` and encrypted FHE FedAvg; decrypt in test harness | Element-wise `MAE < 1e-3` and `max_abs_err < 1e-2` (configurable per CKKS scale) | P0 | Queued |
-| **INT-CMP-02** | Multi-round convergence metric parity | `clients`, `privacy`, `server` | Same seed, same non-IID splits, 3–5 rounds | Compare global accuracy & loss trajectories (plaintext vs. FHE) | Final accuracy difference within agreed tolerance (e.g., `<= 0.02`); both improve over rounds | P0 | Queued |
-| **INT-CMP-03** | Skewed non-IID sample-count weighting parity | `clients`, `privacy`, `server` | Imbalanced sample counts (e.g., `10`, `90`, `300`) | Run plaintext and encrypted FedAvg with identical skewed weights | Encrypted result honors exact sample-count proportions within tolerance | P1 | Queued |
-| **INT-CMP-04** | Communication & runtime overhead ratio | `privacy`, `server`, `dashboard` | Plaintext vs. ciphertext byte sizes and durations | Compute ciphertext/plaintext size ratio and latency delta | Ratios are finite, positive, and accurately recorded for Week 4 benchmarking | P2 | Queued |
+| **INT-CMP-01** | Single-round weighted average parity | `privacy`, `server` | Identical synthetic weight vectors & sample counts | Run plaintext `fedavg_reference()` and encrypted FHE FedAvg; decrypt in test harness | Element-wise `MAE < 1e-3` and `max_abs_err < 1e-2` (configurable per CKKS scale) | P0 | **Active** |
+| **INT-CMP-02** | Multi-round convergence metric parity | `clients`, `privacy`, `server` | Same seed, same non-IID splits, 3–5 rounds | Compare global accuracy & loss trajectories (plaintext vs. FHE) | Final accuracy difference within agreed tolerance (`<= 0.02`); both improve over rounds | P0 | **Active** |
+| **INT-CMP-03** | Skewed non-IID sample-count weighting parity | `clients`, `privacy`, `server` | Imbalanced sample counts (Dirichlet non-IID) | Run plaintext and encrypted FedAvg with identical skewed weights | Encrypted result honors exact sample-count proportions within tolerance | P1 | **Active** |
+| **INT-CMP-04** | Communication & runtime overhead ratio | `privacy`, `server`, `dashboard` | Plaintext vs. ciphertext byte sizes and durations | Compute ciphertext/plaintext size ratio and latency delta | Ratios are finite, positive, and accurately recorded for Week 4 benchmarking | P2 | **Active** |
 
 ---
 

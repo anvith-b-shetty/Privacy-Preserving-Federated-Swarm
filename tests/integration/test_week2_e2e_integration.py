@@ -247,21 +247,9 @@ def test_int_e2e_06_dashboard_renders_active_fhe_badge(
 
 
 # ---------------------------------------------------------------------------
-# Queued Week 2 test cases (implemented in subsequent Week 2 milestones)
-# INT-TX-01..06 are active in tests/integration/test_encrypted_transmission.py.
-# INT-AGG-01..06 are active in tests/integration/test_ciphertext_aggregation.py.
+# All Week 2 integration test suites are now active:
+# - INT-TX-01..06: tests/integration/test_encrypted_transmission.py
+# - INT-AGG-01..06: tests/integration/test_ciphertext_aggregation.py
+# - INT-CMP-01..04: tests/integration/test_encrypted_vs_plaintext.py
+# - INT-E2E-01..06: this file
 # ---------------------------------------------------------------------------
-
-
-@pytest.mark.integration
-@pytest.mark.security
-@pytest.mark.skip(reason="INT-CMP-01: Pending Week 2 encrypted vs plaintext comparison.")
-def test_int_cmp_01_single_round_encrypted_plaintext_parity() -> None:
-    """INT-CMP-01: Decrypted FHE FedAvg matches plaintext FedAvg within tolerance."""
-
-
-@pytest.mark.integration
-@pytest.mark.security
-@pytest.mark.skip(reason="INT-CMP-02: Pending Week 2 encrypted vs plaintext comparison.")
-def test_int_cmp_02_multi_round_convergence_parity() -> None:
-    """INT-CMP-02: Multi-round FHE accuracy/loss matches plaintext baseline within tolerance."""
