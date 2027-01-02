@@ -2,7 +2,9 @@
 import os
 import urllib.error
 import urllib.request
+import torch
 
+from clients.local_trainer import train_local_model
 from shared.model import FederatedMLP
 from shared.model_utils import (
     extract_model_weights,
@@ -156,6 +158,66 @@ def create_client_model():
     return model
 
 
+def train_client_model(
+    model,
+    features,
+    labels,
+    epochs=5,
+    batch_size=16,
+    learning_rate=0.01,
+):
+    """Train the edge client's model using its local dataset."""
+
+    print("\nStarting local model training...")
+
+    result = train_local_model(
+        model=model,
+        features=features,
+        labels=labels,
+        epochs=epochs,
+        batch_size=batch_size,
+        learning_rate=learning_rate,
+    )
+
+    print("\n[SUCCESS] Local training completed.")
+    print(f"Samples trained: {result['samples_trained']}")
+    print(f"Final training loss: {result['final_loss']:.4f}")
+
+    return result
+
+
+def train_and_submit_model(
+    round_id,
+    model,
+    features,
+    labels,
+    epochs=5,
+    batch_size=16,
+    learning_rate=0.01,
+):
+    """Train locally and submit the trained model to the server."""
+
+    training_result = train_client_model(
+        model=model,
+        features=features,
+        labels=labels,
+        epochs=epochs,
+        batch_size=batch_size,
+        learning_rate=learning_rate,
+    )
+
+    response = submit_model_update(
+        round_id=round_id,
+        model=model,
+        sample_count=len(features),
+    )
+
+    return {
+        "training_result": training_result,
+        "submission_response": response,
+    }
+
+
 def load_global_model_into_client(model, global_response):
     """Load received global parameters into the local PyTorch model."""
 
@@ -188,14 +250,31 @@ def main():
 
     register_client()
 
+    # Initialize local model
+    model = create_client_model()
+
+    # Create local training data
+    features = torch.randn(100, 10)
+    labels = torch.randint(0, 2, (100,))
+
+    # Start federated round
     round_id = start_round()
 
-    submit_update(round_id)
+    # Train locally and submit model parameters
+    result = train_and_submit_model(
+        round_id=round_id,
+        model=model,
+        features=features,
+        labels=labels,
+        epochs=5,
+        batch_size=16,
+        learning_rate=0.01,
+    )
 
     get_round_summary(round_id)
 
     print("\n========================================")
-    print(" Edge client workflow completed")
+    print(" Edge Client Workflow Completed")
     print("========================================")
 
 

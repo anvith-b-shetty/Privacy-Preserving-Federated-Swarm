@@ -275,3 +275,47 @@ def test_submit_model_update_uses_serializable_parameters():
 
     for value in payload["parameters"].values():
         assert isinstance(value, list)
+
+
+def test_train_and_submit_model(monkeypatch):
+    import torch
+    from clients import edge_client
+
+    torch.manual_seed(42)
+
+    model = edge_client.create_client_model()
+    features = torch.randn(20, 10)
+    labels = torch.randint(0, 2, (20,))
+
+    captured = {}
+
+    def mock_submit(round_id, model, sample_count=100):
+        captured["round_id"] = round_id
+        captured["sample_count"] = sample_count
+        captured["parameters"] = (
+            edge_client.extract_model_weights(model)
+        )
+        return {"message": "Model update received successfully"}
+
+    monkeypatch.setattr(
+        edge_client,
+        "submit_model_update",
+        mock_submit,
+    )
+
+    result = edge_client.train_and_submit_model(
+        round_id=5,
+        model=model,
+        features=features,
+        labels=labels,
+        epochs=2,
+    )
+
+    assert result["training_result"]["samples_trained"] == 20
+    assert result["training_result"]["epochs"] == 2
+    assert captured["round_id"] == 5
+    assert captured["sample_count"] == 20
+    assert "network.0.weight" in captured["parameters"]
+    assert result["submission_response"]["message"] == (
+        "Model update received successfully"
+    )
